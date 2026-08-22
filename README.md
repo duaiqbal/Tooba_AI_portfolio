@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Tooba Iqbal — AI Engineer Portfolio & Content Management System
 
 A full, working Next.js 14 (App Router) application: a public portfolio site and
@@ -96,3 +97,7 @@ After setup, none of these should 404: `/`, `/projects`, `/learning`,
   (no network access in the build environment) — run the route check above
   after your first `npm run dev` and fix anything version-specific to your
   installed package versions.
+=======
+# Tooba_AI_portfolio
+AI Engineer portfolio showcasing my projects, skills, learning journey, academic work, certifications, and technical experience.
+>>>>>>> 6bae2c3e2c38940fe1d950ce754c72320fa6c619
