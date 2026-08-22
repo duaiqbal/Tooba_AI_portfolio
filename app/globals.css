@@ -1,0 +1,230 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #0a0e1a;
+  color: #e7ebf5;
+}
+
+body {
+  min-height: 100vh;
+}
+
+@layer components {
+  /* Glassmorphism card, used sparingly per the design brief */
+  .glass {
+    @apply bg-base-panel/60 backdrop-blur-xl border border-base-border rounded-2xl shadow-glow;
+  }
+
+  .glass-solid {
+    @apply bg-base-panel border border-base-border rounded-2xl;
+  }
+
+  .section-pad {
+    @apply px-6 md:px-10 lg:px-16 py-16 md:py-24;
+  }
+
+  .container-page {
+    @apply max-w-6xl mx-auto;
+  }
+
+  .gradient-text {
+    @apply bg-accent-gradient bg-clip-text text-transparent;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent-gradient text-base shadow-glow hover:brightness-110 hover:-translate-y-0.5;
+  }
+
+  .btn-secondary {
+    @apply btn bg-base-panel border border-base-border text-slate-200 hover:border-accent-blue/60 hover:-translate-y-0.5;
+  }
+
+  .btn-ghost {
+    @apply btn text-slate-300 hover:text-white hover:bg-white/5;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-500/10 text-red-300 border border-red-500/30 hover:bg-red-500/20;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border;
+  }
+
+  .badge-public {
+    @apply badge bg-emerald-500/10 text-emerald-300 border-emerald-500/30;
+  }
+
+  .badge-private {
+    @apply badge bg-amber-500/10 text-amber-300 border-amber-500/30;
+  }
+
+  .badge-draft {
+    @apply badge bg-slate-500/10 text-slate-300 border-slate-500/30;
+  }
+
+  .badge-archived {
+    @apply badge bg-slate-700/40 text-slate-400 border-slate-600/40;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-slate-300 mb-1.5;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg bg-base-soft border border-base-border px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-colors focus:border-accent-blue/70 focus:ring-1 focus:ring-accent-blue/40;
+  }
+
+  .field-textarea {
+    @apply field-input min-h-[110px] resize-y;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-glow hover:border-accent-blue/40;
+  }
+}
+
+/* ---- Classnames referenced directly by components/AnimatedHero.tsx ---- */
+.hero {
+  text-align: center;
+  padding: 3.5rem 1rem 2.5rem;
+}
+
+.hero .display {
+  font-family: var(--font-space-grotesk), sans-serif;
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hero .animated-title {
+  margin-top: 0.75rem;
+  font-size: clamp(1.1rem, 3vw, 1.6rem);
+  min-height: 2.2rem;
+  background: linear-gradient(90deg, #22d3ee, #3b82f6, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero .animated-title .cursor {
+  color: #22d3ee;
+  -webkit-text-fill-color: #22d3ee;
+  animation: blink 1s step-end infinite;
+}
+
+.hero .tagline {
+  margin-top: 1rem;
+  color: #94a3b8;
+  max-width: 42rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hero .btn-primary {
+  margin-top: 1.75rem;
+}
+
+/* ---- Classnames referenced directly by components/dashboard/ContentEditor.tsx ---- */
+.content-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.content-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.content-editor input[type="text"],
+.content-editor input[type="date"],
+.content-editor input[type="url"],
+.content-editor input:not([type="file"]),
+.content-editor textarea,
+.content-editor select {
+  background: #0f1424;
+  border: 1px solid #1f2942;
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  color: #e7ebf5;
+  font-size: 0.9rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.content-editor input:focus,
+.content-editor textarea:focus,
+.content-editor select:focus {
+  border-color: rgba(59, 130, 246, 0.7);
+}
+
+.content-editor textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.content-editor input[type="file"] {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.content-editor .error {
+  color: #fca5a5;
+  font-size: 0.85rem;
+}
+
+.content-editor button {
+  align-self: flex-start;
+  background: linear-gradient(90deg, #22d3ee, #3b82f6, #8b5cf6);
+  color: #0a0e1a;
+  border: none;
+  border-radius: 0.7rem;
+  padding: 0.65rem 1.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.content-editor button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.content-editor button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* Scrollbar, kept subtle */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0e1a;
+}
+::-webkit-scrollbar-thumb {
+  background: #1f2942;
+  border-radius: 999px;
+}

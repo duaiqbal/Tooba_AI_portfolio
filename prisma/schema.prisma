@@ -1,0 +1,197 @@
+// ============================================================================
+// SCHEMA DESIGN NOTE
+// ----------------------------------------------------------------------------
+// Education, Experience, Projects, Academic Work, Learning Entries, Skills,
+// Certifications, Achievements, Events, Research, Resources, and any future
+// Custom Section are ALL modeled as `SectionItem` rows pointing at a
+// `SectionType`. The type defines what fields exist (fieldsSchema, a JSON
+// field-definition list); the item stores its actual values in `data` (JSON).
+//
+// Why: 14 near-identical tables (education, experience, projects, ...) would
+// mean 14 places to fix bugs and 14 places to add "visibility" or "reorder"
+// support. One generic model means the dashboard, the visibility system, and
+// the ordering system are built ONCE and work for every content type,
+// including ones you invent later via "+ Create Custom Section" — no schema
+// migration required for a new section, only a new SectionType row.
+//
+// Trade-off, stated plainly: you lose Postgres-level type checking on the
+// `data` JSON (a typo'd field name won't be caught by the database). We
+// recover most of that safety with Zod validation in the API layer, driven
+// by the same fieldsSchema — see lib/validation.ts (to be added as you build
+// out each content type's form).
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+  DRAFT
+  ARCHIVED
+}
+
+enum MediaCategory {
+  PROFILE_PHOTO
+  COVER_IMAGE
+  CERTIFICATE_IMAGE
+  CERTIFICATE_PDF
+  PROJECT_SCREENSHOT
+  ARCHITECTURE_DIAGRAM
+  DEMO_VIDEO
+  RESUME
+  DOCUMENT
+  OTHER
+}
+
+// Single owner. If you ever want multi-user, this is the seam to extend.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  profile      Profile?
+  media        Media[]
+  sectionItems SectionItem[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+
+  fullName       String
+  headline       String?          // e.g. "AI Engineer | Machine Learning | Data Analysis"
+  tagline        String?          // short one-liner under the animated titles
+  aboutShort     String?
+  aboutLong      String?
+  location       String?
+  email          String?
+  phone          String?          // optional — kept out of public API response unless visibility says otherwise
+  careerGoal     String?
+  currentFocus   String?
+  availability   String?          // e.g. "Open to internships"
+
+  profilePhotoId String?
+  profilePhoto   Media?   @relation("ProfilePhoto", fields: [profilePhotoId], references: [id])
+  coverImageId   String?
+  coverImage     Media?   @relation("CoverImage", fields: [coverImageId], references: [id])
+  resumeId       String?
+  resume         Media?   @relation("Resume", fields: [resumeId], references: [id])
+
+  heroCtaText    String?  @default("View Projects")
+  heroCtaLink    String?  @default("#projects")
+
+  animatedTitles AnimatedTitle[]
+  socialLinks    SocialLink[]
+
+  updatedAt      DateTime @updatedAt
+}
+
+// Dashboard → Profile → Animated Professional Titles
+model AnimatedTitle {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id])
+  text      String   // e.g. "AI Engineer"
+  order     Int      @default(0)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([profileId, order])
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id])
+  platform  String   // free text — "LinkedIn", "Kaggle", "Hugging Face", anything
+  url       String
+  order     Int      @default(0)
+}
+
+// Defines a content category: "education", "project", "certification", or a
+// custom one the user creates from the dashboard. No code change needed to
+// add a new type — just a new row here plus a fieldsSchema.
+model SectionType {
+  id           String   @id @default(cuid())
+  key          String   @unique   // "education" | "project" | "certification" | "custom_ai_research" ...
+  label        String             // display name, e.g. "Certifications"
+  icon         String?
+  isCustom     Boolean  @default(false)
+  order        Int      @default(0)
+  visibleOnPublicSite Boolean @default(true)  // whole-section toggle; items still have their own visibility
+  fieldsSchema Json     // [{ key, label, type: "text"|"textarea"|"date"|"url"|"tags"|"media", required }]
+
+  items        SectionItem[]
+}
+
+model SectionItem {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  sectionTypeId String
+  sectionType   SectionType @relation(fields: [sectionTypeId], references: [id])
+
+  title         String
+  data          Json       // arbitrary fields per SectionType.fieldsSchema
+  visibility    Visibility @default(DRAFT)
+  order         Int        @default(0)
+
+  media         SectionItemMedia[]
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([sectionTypeId, order])
+  @@index([userId, visibility])
+}
+
+// General-purpose Media Library — reusable across profile, certificates,
+// project screenshots, resume, academic files, everything. Files live in
+// object storage (Supabase Storage / S3-compatible); only metadata + URL
+// live here. See lib/storage.ts for the abstraction.
+model Media {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+
+  fileName        String
+  fileType        String        // MIME type
+  fileSize        Int           // bytes
+  storageProvider String        @default("supabase")
+  storageKey      String        // path/key within the bucket
+  storageUrl      String        // resolved public or signed URL
+  category        MediaCategory
+  tags            String[]      @default([])
+  visibility      Visibility    @default(PRIVATE)
+
+  uploadedAt      DateTime      @default(now())
+
+  usedByItems     SectionItemMedia[]
+  profilePhotoOf  Profile[]     @relation("ProfilePhoto")
+  coverImageOf    Profile[]     @relation("CoverImage")
+  resumeOf        Profile[]     @relation("Resume")
+
+  @@index([userId, category])
+}
+
+// Join table: which media belongs to which content item, with a role
+// (e.g. a certification has both a CERTIFICATE_IMAGE and a CERTIFICATE_PDF).
+model SectionItemMedia {
+  id            String      @id @default(cuid())
+  sectionItemId String
+  sectionItem   SectionItem @relation(fields: [sectionItemId], references: [id])
+  mediaId       String
+  media         Media       @relation(fields: [mediaId], references: [id])
+  role          String      // "screenshot" | "certificate_image" | "certificate_pdf" | "architecture_diagram" | ...
+
+  @@index([sectionItemId])
+}
