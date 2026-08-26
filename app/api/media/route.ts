@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+export const dynamic = "force-dynamic";
 
 // GET /api/media?search=&category=&visibility=  — the signed-in owner's full media library.
 export async function GET(req: NextRequest) {
